@@ -75,7 +75,13 @@ def polish(rows, city):
         res = tool_call(f'Revisas los avisos de tráfico del ayuntamiento de {city["name"]} para la pestaña «Calle» de Limón, que avisa a la gente '
                         'antes de salir. Para cada aviso decide si afecta de verdad a quien pasa por la calle y, si es así, dale un título claro, '
                         'el tipo y las calles. Llama a guardar_avisos con todos.', lista, TOOL, max_tokens=6000) or {}
-        got = {a.get('n'): a for a in res.get('avisos') or []}
+        avisos = res.get('avisos') if isinstance(res, dict) else None
+        if isinstance(avisos, str):  # a veces la IA devuelve la lista como texto JSON
+            try:
+                avisos = json.loads(avisos)
+            except ValueError:
+                avisos = None
+        got = {a.get('n'): a for a in avisos or [] if isinstance(a, dict)}
         for n, r in enumerate(part):
             a = got.get(n)
             if not a:

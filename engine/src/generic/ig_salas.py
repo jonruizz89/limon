@@ -10,7 +10,7 @@ from lib import sb, fetch
 
 MAX = int(sys.argv[1]) if len(sys.argv) > 1 else 60
 # guías y agregadores: enlazan a su propio Instagram, no al del lugar
-AJENOS = re.compile(r'(^|\.)(madrid\.es|esmadrid\.com|euskadi\.eus|kulturklik|zaragoza\.es|gijon\.es|barcelona\.cat|bcn\.cat|bilbao\.eus|'
+AJENOS = re.compile(r'(^|\.)(madrid\.es|esmadrid\.com|madridcitytourism\.com|euskadi\.eus|kulturklik|zaragoza\.es|gijon\.es|barcelona\.cat|bcn\.cat|bilbao\.eus|'
                     r'bilbaokultura|donostia|vitoria-gasteiz|malaga\.eu|juntadeandalucia|gob\.es|taquilla\.com|entradas\.com|ticketmaster|'
                     r'eventbrite|fever|dice\.fm|google\.|facebook\.com|instagram\.com|youtube|wikipedia|x\.com|twitter\.com|ra\.co|'
                     r'bandsintown|songkick|wegow|giglon|todotix|atrapalo|elcorteingles|viralagenda|timeout)', re.I)

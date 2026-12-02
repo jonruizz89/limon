@@ -137,7 +137,7 @@ def main():
         if len(part) < 1000:
             break
     base = [(toks(e['title']), fold(e['title']), dt.date.fromisoformat(e['starts_on']), dt.date.fromisoformat(e['ends_on'])) for e in evs]
-    known = {domain(s['url']) for s in sb('GET', f'sources?select=url&city_id=eq.{CITY}')} | ({'esmadrid.com', 'madrid.es', 'datos.madrid.es'} if CITY == 'madrid' else set())
+    known = {domain(s['url']) for s in sb('GET', f'sources?select=url&city_id=eq.{CITY}')} | ({'esmadrid.com', 'madridcitytourism.com', 'madrid.es', 'datos.madrid.es'} if CITY == 'madrid' else set())
     print(f'{len(evs)} eventos en la base para {HOY}–{FIN}; {len(groups)} grupos')
 
     def present(item):

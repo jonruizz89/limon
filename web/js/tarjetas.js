@@ -83,7 +83,7 @@ function detailsHtml(e) {
   return `<div data-details="${e.id}">${d.split(/\n{2,}/).map(p => `<p>${esc(p)}</p>`).join('')}<p class="note">Texto de la web del evento.</p></div>`;
 }
 // imágenes: solo de fuentes oficiales y de datos abiertos; con «ahorro de datos» activado no se cargan
-const OFICIAL = /^https:\/\/([a-z0-9-]+\.)*(euskadi\.eus|zaragoza\.es|esmadrid\.com|madrid\.es|donostiakultura\.eus|donostia\.eus|bilbao\.eus|vitoria-gasteiz\.org|gijon\.es|bizkaia\.eus|gipuzkoa\.eus|araba\.eus)\//;
+const OFICIAL = /^https:\/\/([a-z0-9-]+\.)*(euskadi\.eus|zaragoza\.es|esmadrid\.com|madridcitytourism\.com|madrid\.es|donostiakultura\.eus|donostia\.eus|bilbao\.eus|vitoria-gasteiz\.org|gijon\.es|bizkaia\.eus|gipuzkoa\.eus|araba\.eus)\//;
 const imgOf = e => (!AHORRO && e.imagen && OFICIAL.test(e.imagen)) ? e.imagen : '';
 const EMO = { musica: '🎵', escena: '🎭', arte: '🖼️', patrimonio: '🏛️', cine: '🎬', letras: '📚', ciencia: '🔬', gastro: '🍽️', aprender: '✏️', naturaleza: '🌿', ciudad: '🎉', deporte: '🏃', mascotas: '🐾', ferias: '🛍️', familia: '🧒', comunidad: '🤝' };
 // bajo la fecha: la foto oficial en pequeño si la hay (P11; carga diferida y nada con «ahorro de datos»); si no, el icono del tipo de plan

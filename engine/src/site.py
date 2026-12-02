@@ -12,7 +12,7 @@ from collections import Counter, defaultdict
 
 WEB = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else '../web')
 # imágenes solo de fuentes oficiales o de datos abiertos (las publican para difundir los eventos); las de salas y promotores no se muestran
-OFICIAL = re.compile(r'https://([a-z0-9-]+\.)*(euskadi\.eus|zaragoza\.es|esmadrid\.com|madrid\.es|donostiakultura\.eus|donostia\.eus|bilbao\.eus|vitoria-gasteiz\.org|gijon\.es|bizkaia\.eus|gipuzkoa\.eus|araba\.eus)/')
+OFICIAL = re.compile(r'https://([a-z0-9-]+\.)*(euskadi\.eus|zaragoza\.es|esmadrid\.com|madridcitytourism\.com|madrid\.es|donostiakultura\.eus|donostia\.eus|bilbao\.eus|vitoria-gasteiz\.org|gijon\.es|bizkaia\.eus|gipuzkoa\.eus|araba\.eus)/')
 BASE = 'https://limonplanes.com'
 cfg = open(os.path.join(WEB, 'config.js'), encoding='utf-8').read()
 SB_URL = re.search(r"supabaseUrl:[^\n]*'([^']+)'\s*,", cfg).group(1)

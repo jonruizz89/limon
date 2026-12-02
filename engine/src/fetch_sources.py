@@ -71,7 +71,8 @@ base = 'https://datos.madrid.es/egob/catalogo/'
 curl(base + '300107-0-agenda-actividades-eventos.json', '300107-0-agenda-actividades-eventos.json')
 curl(base + '206974-0-agenda-eventos-culturales-100.json', '206974-0-agenda-eventos-culturales-100.json')
 curl(base + '212504-0-agenda-actividades-deportes.json', '212504-0-agenda-actividades-deportes.json')  # deporte municipal
-if not curl('https://www.esmadrid.com/sitemap.xml', 'sm.xml'):
+# esMadrid se mudó a madridcitytourism.com (dic. 2026); la dirección vieja devuelve una página, no el sitemap
+if not curl('https://www.madridcitytourism.com/sitemap.xml', 'sm.xml'):
     raise SystemExit('sin sitemap de esMadrid no se puede seguir')
 for name, url in (('ifema', 'https://www.ifema.es/'), ('rjb', 'https://rjb.csic.es/agenda/')):
     if curl(url, name + '.html'):

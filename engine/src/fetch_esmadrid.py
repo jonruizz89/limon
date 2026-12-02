@@ -13,7 +13,13 @@ LIMIT = int(sys.argv[1]) if len(sys.argv) > 1 else 10_000
 DEADLINE = time.time() + float(os.environ.get('BUREO_FETCH_MINUTES', '240')) * 60
 
 sm = open(os.path.join(RAW, 'sm.xml'), encoding='utf-8').read()
-lastmod = dict(re.findall(r'<url><loc>(https://www\.esmadrid\.com/agenda/[^<]+)</loc>(?:<lastmod>([^<]*)</lastmod>)?', sm))
+# esMadrid se mudó a madridcitytourism.com (mismas rutas /agenda/<ficha>); el sitemap nuevo va en varias líneas y sin lastmod
+lastmod = {}
+for bloque in re.findall(r'<url>(.*?)</url>', sm, re.S):
+    loc = re.search(r'<loc>\s*(https://www\.(?:esmadrid|madridcitytourism)\.com/agenda/[^<\s]+)\s*</loc>', bloque)
+    if loc:
+        lm = re.search(r'<lastmod>\s*([^<\s]*)\s*</lastmod>', bloque)
+        lastmod[loc.group(1)] = lm.group(1) if lm else ''
 cache = {}
 if os.path.exists(CACHE):
     for l in open(CACHE, encoding='utf-8'):
@@ -22,6 +28,8 @@ if os.path.exists(CACHE):
             cache[r['url']] = r
         except Exception:
             pass
+if not lastmod:  # sitemap vacío o cambiado: no se toca la caché (si no, se perderían todas las fichas)
+    raise SystemExit(f'aviso: 0 fichas en el sitemap de esMadrid; se conserva la caché ({len(cache)} fichas)')
 
 hace30 = (dt.date.today() - dt.timedelta(days=30)).isoformat()
 
@@ -37,8 +45,13 @@ todo.sort(key=lambda u: lastmod[u] or '', reverse=True)
 print(f'{len(lastmod)} fichas en el sitemap, {len(cache)} en caché, {len(todo)} por descargar')
 
 
+NUEVO = {'price': 'Precio', 'resumen-fechas-y-horarios': 'Horarios', 'metro': 'Metro'}
+
+
 def campo(s, name):
     m = re.search(r'field-name-field-' + name + r'[^>]*>(.*?)</div>\s*</div>', s, re.S)
+    if not m and name in NUEVO:  # web nueva (madridcitytourism.com): <p>Etiqueta</p> seguido del valor
+        m = re.search(r'<p class="typ-b-11[^"]*">' + NUEVO[name] + r'</p>(.*?)</div>\s*</section>', s, re.S)
     if not m:
         return None
     t = re.sub(r'<div class="label-above field-label"\s*>[^<]*</div>', '', m.group(1))

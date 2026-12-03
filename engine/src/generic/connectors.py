@@ -3,7 +3,7 @@
 Cada conector sabe 1) si cubre una ciudad (`match`) y con qué parámetros, y 2) leer sus eventos (`read`).
 discover.py los da de alta solos cuando la ciudad está en su territorio; probe.py y extract.py los leen con `read`.
 """
-import datetime as dt, html, json, re, time, urllib.parse
+import datetime as dt, html, json, os, re, time, urllib.parse
 from lib import fetch, fold, UA_API
 
 # ---------- Kulturklik · agenda cultural del Gobierno Vasco (opendata.euskadi.eus, licencia CC BY 4.0)
@@ -585,6 +585,68 @@ def gencat_read(cfg, max_pages=10):
     return out
 
 
+
+# ---------- Agendas municipales en la plataforma Symposium (p. ej. eventos.murcia.es, Ayuntamiento de Murcia)
+# No hay buscador público, pero el mapa del sitio lista las fichas y cada ficha trae su evento en JSON-LD (schema.org).
+# Se guarda cada ficha leída (raw/symp_<ciudad>.json) y cada noche solo se abren las nuevas; las vigentes se repasan cada semana.
+SYMP_MAX_NUEVAS = int(os.environ.get('BUREO_SYMP_MAX', '350'))
+
+
+def symp_match(city):
+    return {'method': 'symposium', 'base': 'https://eventos.murcia.es'} if fold(city.get('name')) == 'murcia' else None
+
+
+def _symp_cache_file(cfg):
+    nombre = os.environ.get('BUREO_CITY') or re.sub(r'[^a-z0-9]+', '_', fold(cfg.get('base', '')))
+    return os.path.join(os.environ.get('BUREO_RAW', 'raw'), f'symp_{nombre}.json')
+
+
+def symp_read(cfg):
+    from formats import jsonld_events
+    base = cfg.get('base', '').rstrip('/')
+    hoy = dt.date.today()
+    st, _, txt, _ = fetch(base + '/sitemap.xml', accept='application/xml,text/xml,*/*', ua=UA_API)
+    if st != 200:
+        print(f'  Symposium: sin mapa del sitio ({st})'); return None
+    fichas = {}
+    for u in re.findall(r'<loc>\s*([^<]+?)\s*</loc>', txt):
+        m = re.search(r'/(\d{4,})/detail/', u)
+        if m:
+            fichas[m.group(1)] = html.unescape(u)
+    try:
+        with open(_symp_cache_file(cfg)) as fh:
+            cache = json.load(fh)
+    except (OSError, ValueError):
+        cache = {}
+    def caduca(c):  # vigentes: se repasan cada 7 días por si cambian; pasadas o vacías: no se vuelven a abrir
+        ev = c.get('ev')
+        return ev and ev.get('fin', ev.get('inicio', '')) >= hoy.isoformat() and (hoy - dt.date.fromisoformat(c.get('d', '2000-01-01'))).days > 7
+    pend = [i for i in fichas if i not in cache or caduca(cache[i])]
+    pend.sort(key=int, reverse=True)  # las más recientes primero
+    leidas = 0
+    for i in pend[:SYMP_MAX_NUEVAS]:
+        st, _, page, _ = fetch(fichas[i], ua=UA_API)
+        if st != 200:
+            continue
+        evs = jsonld_events(re.findall(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', page, re.S), fichas[i])
+        ev = evs[0] if evs else None
+        if ev:
+            ev['url'] = ev.get('url') or fichas[i]
+            ev['web_organizador'] = fichas[i]
+        cache[i] = {'d': hoy.isoformat(), 'ev': ev}
+        leidas += 1
+    for i in [i for i in cache if i not in fichas and (not cache[i].get('ev') or cache[i]['ev'].get('fin', '') < hoy.isoformat())]:
+        del cache[i]  # ya no está en el mapa y está pasado: fuera de la memoria
+    try:
+        os.makedirs(os.path.dirname(_symp_cache_file(cfg)) or '.', exist_ok=True)
+        with open(_symp_cache_file(cfg), 'w') as fh:
+            json.dump(cache, fh, ensure_ascii=False)
+    except OSError:
+        pass
+    out = [c['ev'] for c in cache.values() if c.get('ev') and (c['ev'].get('fin') or c['ev'].get('inicio') or '') >= hoy.isoformat()]
+    print(f'  Symposium: {len(fichas)} fichas en el mapa, {leidas} abiertas hoy ({max(0, len(pend) - leidas)} pendientes), {len(out)} vigentes')
+    return out
+
 CONNECTORS = {
     'kulturklik': {'name': 'Kulturklik · Agenda cultural de Euskadi', 'url': 'https://www.kulturklik.euskadi.eus/', 'layer': 'regional',
                    'license': 'Open Data Euskadi (CC BY 4.0)', 'match': kk_match, 'read': kk_read},
@@ -601,6 +663,8 @@ CONNECTORS = {
     'gencat': {'name': 'Agenda cultural de Catalunya (Generalitat, datos abiertos)', 'url': 'https://agenda.cultura.gencat.cat/',
                'layer': 'regional', 'license': 'Dades obertes de la Generalitat de Catalunya (llicència oberta, amb atribució)',
                'match': gencat_match, 'read': gencat_read},
+    'symposium': {'name': 'Agenda municipal (plataforma Symposium)', 'url': 'https://eventos.murcia.es/', 'layer': 'municipal',
+                  'license': 'Agenda pública del Ayuntamiento (enlace a la ficha original)', 'match': symp_match, 'read': symp_read},
 }
 
 

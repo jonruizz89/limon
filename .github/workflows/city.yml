@@ -103,6 +103,13 @@ jobs:
           key: ia-${{ matrix.city }}-${{ github.run_id }}
           restore-keys: ia-${{ matrix.city }}-
 
+      - name: Recuperar las fichas ya leídas de agendas municipales (Symposium)
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830  # v4
+        with:
+          path: engine/raw/symp_${{ matrix.city }}.json
+          key: symp-${{ matrix.city }}-${{ github.run_id }}
+          restore-keys: symp-${{ matrix.city }}-
+
       - name: 1 · Descubrir fuentes
         if: contains(env.STEPS, 'discover')
         working-directory: engine/src/generic
@@ -134,6 +141,13 @@ jobs:
         with:
           path: engine/raw/ia_${{ matrix.city }}.json
           key: ia-${{ matrix.city }}-${{ github.run_id }}
+
+      - name: Guardar las fichas leídas de agendas municipales (Symposium)
+        if: always() && contains(env.STEPS, 'extract') && hashFiles(format('engine/raw/symp_{0}.json', matrix.city)) != ''
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830  # v4
+        with:
+          path: engine/raw/symp_${{ matrix.city }}.json
+          key: symp-${{ matrix.city }}-${{ github.run_id }}
 
       - name: Subir el resultado para revisarlo
         if: contains(env.STEPS, 'extract')

@@ -12,6 +12,9 @@ function askPos(quiet) {
     { timeout: 10000, maximumAge: 300000 });
 }
 const nf = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+// para buscar: los números escritos con letra o en romanos cuentan como cifras («Dune 3» encuentra «Dune: Parte tres», «Rocky II» = «Rocky 2»)
+const NUM_LETRA = { dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, ii: 2, iii: 3, iv: 4, vi: 6, vii: 7, viii: 8, ix: 9 };
+const busq = t => nf(t).replace(/\b(dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|ii|iii|iv|vi|vii|viii|ix)\b/g, w => NUM_LETRA[w]);
 // hora de inicio en horas decimales: «20:30», «20.30», «20h30», «20 h»; sin hora (o «00:00» a secas) → null
 const startHour = e => { const t = String(e.hora || ''); if (SIN_HORA.test(t)) return null; const m = t.match(/(\d{1,2})(?:[:.h](\d{2})|\s?h\b)/i) || t.match(/\bde\s+(\d{1,2})\s+a\s+\d{1,2}\b/i); return m && +m[1] < 24 ? +m[1] + (+m[2] || 0) / 60 : null; };
 const horaOrden = e => startHour(e) ?? 99;  // dentro del mismo día, por hora; los que no la dicen, al final

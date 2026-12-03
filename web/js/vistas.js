@@ -68,7 +68,7 @@ async function ideasClick(t) {
 }
 function renderExplorar() {
   pintaCuando();
-  const q = $('ex-q').value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const q = busq($('ex-q').value.trim());
   const g = $('ex-grp').value, [a, b] = range($('ex-when').value);
   const res = [], vista = q ? null : state.cartel, ocultos = { teatro: 0, lirica: 0, cine: 0 };
   for (const e of EV) {
@@ -84,7 +84,7 @@ function renderExplorar() {
     if (!occ || (!(f && f.kind === 'id') && !passF(e, occ))) continue;
     // sin buscar ni filtrar, las temporadas en cartel solo en su estreno y últimos días (el resto, en «En cartel»)
     if (!vista && !q && !f && !g && ocultoCartel(e, a, b, false)) { ocultos[tipoCartel(e)]++; continue; }
-    if (q) { const h = (e.titulo + ' ' + (e.lugar || '') + ' ' + (e.distrito || '') + ' ' + (e.serie || '') + ' ' + (e.temas || []).join(' ') + ' ' + e.cats.map(labelOf).join(' ') + ' ' + (e.descripcion || '')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); if (!h.includes(q) && !q.split(/\s+/).every(w => h.includes(w) || (/^gratu?i?s|^gratuit/.test(w) && e.gratis))) continue; }
+    if (q) { const h = busq(e.titulo + ' ' + (e.lugar || '') + ' ' + (e.distrito || '') + ' ' + (e.serie || '') + ' ' + (e.temas || []).join(' ') + ' ' + e.cats.map(labelOf).join(' ') + ' ' + (e.descripcion || '')); if (!h.includes(q) && !q.split(/\s+/).every(w => h.includes(w) || (/^gratu?i?s|^gratuit/.test(w) && e.gratis))) continue; }
     res.push({ e, occ });
   }
   res.sort((x, y) => (largo(x.e, x.occ) - largo(y.e, y.occ)) || zoneSort(x.e, y.e, (x.occ.date - y.occ.date) || (esProf(x.e) - esProf(y.e)) || (horaOrden(x.e) - horaOrden(y.e))));

@@ -72,6 +72,12 @@ class Geocoder:
             best = max(self.dists, key=lambda d: difflib.SequenceMatcher(None, fold(d), v).ratio(), default=None)
             if best and difflib.SequenceMatcher(None, fold(best), v).ratio() >= 0.75:
                 return best
+        # zona por el tipo de lugar que da el mapa cuando no hay nombre conocido
+        # (Murcia: un barrio de la ciudad sale como «neighbourhood»; una pedanía, como «suburb»/«city_district»)
+        defecto = (self.city.get('features') or {}).get('zona_por_tipo') or {}
+        for k in ('suburb', 'city_district', 'village', 'hamlet', 'quarter', 'neighbourhood'):
+            if addr.get(k) and defecto.get(k) in self.dists:
+                return defecto[k]
         return None
 
     def inside(self, lat, lng):

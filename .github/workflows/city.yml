@@ -1,7 +1,8 @@
 name: Ciudades (motor genérico)
 
 # Alta manual de una ciudad: 1) crear la fila en `cities` (status borrador) · 2) lanzar este flujo con steps=discover,probe,extract,load,classify
-# Cada noche se vuelven a leer las fuentes activas de las ciudades publicadas (las de borrador, solo a mano).
+# Cada noche se vuelven a leer las fuentes activas de las ciudades publicadas y de las de borrador en revisión (BORRADOR_DIARIO);
+# el resto de borradores, solo a mano.
 # Fuera de Madrid, Barcelona y Euskadi (BUREO_PRIORIDAD), las fuentes con IA solo se leen los lunes, para gastar menos.
 # En Madrid solo las del motor genérico (p. ej. discotecas):
 # el resto de Madrid va por su propio flujo (nightly.yml).
@@ -47,11 +48,12 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET: ${{ secrets.SUPABASE_SECRET }}
           INPUT_CITY: ${{ inputs.city }}
+          BORRADOR_DIARIO: murcia   # zonas en borrador que se cargan cada noche mientras se revisan (separadas por comas)
         run: |
           if [ -n "$INPUT_CITY" ]; then
             echo "cities=[\"$INPUT_CITY\"]" >> "$GITHUB_OUTPUT"
           else
-            list=$(curl -sf "$SUPABASE_URL/rest/v1/cities?select=id&status=eq.publicada" -H "apikey: $SUPABASE_SECRET" -H "Authorization: Bearer $SUPABASE_SECRET" | python3 -c 'import json,sys; print(json.dumps([c["id"] for c in json.load(sys.stdin)]))')
+            list=$(curl -sf "$SUPABASE_URL/rest/v1/cities?select=id&or=(status.eq.publicada,id.in.($BORRADOR_DIARIO))" -H "apikey: $SUPABASE_SECRET" -H "Authorization: Bearer $SUPABASE_SECRET" | python3 -c 'import json,sys; print(json.dumps([c["id"] for c in json.load(sys.stdin)]))')
             echo "cities=$list" >> "$GITHUB_OUTPUT"
           fi
 

@@ -601,6 +601,16 @@ def _symp_cache_file(cfg):
     return os.path.join(os.environ.get('BUREO_RAW', 'raw'), f'symp_{nombre}.json')
 
 
+def _symp_lugar(ev):
+    # el lugar llega con la dirección pegada («Teatro Circo, Calle Enrique Villar, Murcia, España»): nombre y dirección aparte
+    lugar = (ev.get('lugar') or '').strip()
+    if ',' in lugar and not ev.get('direccion'):
+        nombre, resto = [x.strip() for x in lugar.split(',', 1)]
+        ev['direccion'] = lugar if fold(nombre) in ('murcia', 'espana') else resto
+        ev['lugar'] = None if fold(nombre) in ('murcia', 'espana') else nombre
+    return ev
+
+
 def symp_read(cfg):
     from formats import jsonld_events
     base = cfg.get('base', '').rstrip('/')
@@ -643,7 +653,7 @@ def symp_read(cfg):
             json.dump(cache, fh, ensure_ascii=False)
     except OSError:
         pass
-    out = [c['ev'] for c in cache.values() if c.get('ev') and (c['ev'].get('fin') or c['ev'].get('inicio') or '') >= hoy.isoformat()]
+    out = [_symp_lugar(dict(c['ev'])) for c in cache.values() if c.get('ev') and (c['ev'].get('fin') or c['ev'].get('inicio') or '') >= hoy.isoformat()]
     print(f'  Symposium: {len(fichas)} fichas en el mapa, {leidas} abiertas hoy ({max(0, len(pend) - leidas)} pendientes), {len(out)} vigentes')
     return out
 

@@ -32,6 +32,8 @@ class Symposium(unittest.TestCase):
         self.assertEqual([e['titulo'] for e in evs], ['Folkfest'])
         self.assertEqual(evs[0]['inicio'], F); self.assertEqual(evs[0]['hora'], '20:00')
         self.assertTrue(evs[0]['url'].endswith('/200001/detail/concierto.html'))
+        self.assertEqual(evs[0]['lugar'], 'Teatro Circo')
+        self.assertEqual(evs[0]['direccion'], 'Calle Enrique Villar, Murcia')
         n = len(self.pedidas)
         evs2 = C.symp_read({'method': 'symposium', 'base': 'https://eventos.murcia.es'})
         self.assertEqual([e['titulo'] for e in evs2], ['Folkfest'])
@@ -40,6 +42,10 @@ class Symposium(unittest.TestCase):
     def test_sin_mapa_no_borra_lo_anterior(self):
         C.fetch = lambda url, **k: (500, '', '', url)
         self.assertIsNone(C.symp_read({'method': 'symposium', 'base': 'https://eventos.murcia.es'}))
+
+    def test_lugar_solo_ciudad(self):
+        ev = C._symp_lugar({'lugar': 'Murcia, España'})
+        self.assertIsNone(ev['lugar']); self.assertEqual(ev['direccion'], 'Murcia, España')
 
     def test_solo_cubre_murcia(self):
         self.assertTrue(C.symp_match({'name': 'Murcia'}))

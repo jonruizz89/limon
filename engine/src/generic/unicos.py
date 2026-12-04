@@ -51,8 +51,11 @@ def main(cid):
     valid = {e['id']: e for e in cand}
     # en el orden en que los da la IA y con un tope según el tamaño de la zona (un pueblo o una ciudad pequeña no tiene 40 citas únicas)
     tope = max(8, min(MAX_UNICOS, len(cand) // 20))
-    ids = [i for i in dict.fromkeys(int(x) for x in out.get('ids') or []) if i in valid and not sesion(valid[i]['title'])][:tope]
-    if out.get('ids') is None:
+    raw = out.get('ids')
+    if isinstance(raw, str):  # a veces la IA devuelve la lista como texto («[123, 456]») en vez de como lista
+        raw = re.findall(r'\d+', raw)
+    ids = [i for i in dict.fromkeys(int(x) for x in raw or [] if str(x).strip().isdigit()) if i in valid and not sesion(valid[i]['title'])][:tope]
+    if raw is None:
         print('La IA no ha respondido; se deja como estaba'); return
     on = ','.join(map(str, ids))
     if ids:

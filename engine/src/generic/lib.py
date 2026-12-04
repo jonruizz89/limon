@@ -40,7 +40,12 @@ def sb(method, path, body=None, prefer=None):
             t = (gzip.decompress(_b) if r.headers.get('Content-Encoding') == 'gzip' else _b).decode()
             return json.loads(t) if t else None
     except urllib.error.HTTPError as e:
-        raise SystemExit(f'{method} {path}: {e.code} {e.read().decode()[:400]}')
+        _b = e.read()  # la respuesta de error también puede venir comprimida
+        try:
+            _b = gzip.decompress(_b) if e.headers.get('Content-Encoding') == 'gzip' or _b[:2] == b'\x1f\x8b' else _b
+        except OSError:
+            pass
+        raise SystemExit(f'{method} {path}: {e.code} {_b.decode(errors="replace")[:400]}')
 
 
 def load_city(cid):

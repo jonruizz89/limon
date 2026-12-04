@@ -2,6 +2,7 @@
 
 Uso: python3 src/ig_post.py <cuenta> yo        → comprueba el token (no publica nada)
      python3 src/ig_post.py <cuenta> carrusel  → publica el carrusel «Este finde» de limonplanes.com/redes/<cuenta>/
+     python3 src/ig_post.py <cuenta> reel      → publica el reel (reel.mp4, sin música) con el mismo texto
         (con IG_DRY=1 solo enseña lo que publicaría)
 El token de cada cuenta va en el secreto IG_<CUENTA>_TOKEN (p. ej. IG_MADRID_TOKEN). Nunca se imprime.
 """
@@ -100,7 +101,7 @@ def post(path, **q):
         sys.exit(f"Instagram respondió {e.code} en {path.split('/')[-1]}: {err.get('message', '')[:200]} ({err.get('error_user_msg', '')[:200]})")
 
 
-def esperar(cid, intentos=30):
+def esperar(cid, intentos=30):  # 30 × 5 s; los vídeos tardan más
     import time
     for _ in range(intentos):
         st = get(cid, fields='status_code,status').get('status_code')
@@ -143,3 +144,27 @@ if modo == 'carrusel':
     pub = post(f'{uid}/media_publish', creation_id=car)
     link = get(pub['id'], fields='permalink').get('permalink')
     print('Publicado:', link)
+
+
+if modo == 'reel':
+    import datetime as dt
+    API = 'https://graph.facebook.com/v21.0'
+    uid = IG_ID[cuenta]
+    base = f'https://limonplanes.com/redes/{cuenta}/'
+    with urllib.request.urlopen(base + 'post.json?x=' + dt.datetime.now().strftime('%H%M%S'), timeout=60) as r:
+        p = json.loads(r.read().decode())
+    if not p.get('reel'):
+        sys.exit(f'No hay reel esta semana para @{cuenta} (post.json sin reel)')
+    texto = p['texto'] if len(p['texto']) <= 2200 else p['texto'][:2190].rsplit('\n', 1)[0] + '\n…'
+    video = f"{base}reel.mp4?v={p.get('v', '')}"
+    print(f"Reel de @{cuenta} · {p['nombre']} · {p['rango']} · texto de {len(texto)} caracteres")
+    with urllib.request.urlopen(urllib.request.Request(video, method='HEAD'), timeout=60) as r:
+        assert r.status == 200 and r.headers.get('Content-Type', '').startswith('video/'), video
+    if os.environ.get('IG_DRY') == '1':
+        print('Prueba: no se publica nada (IG_DRY=1). El vídeo está accesible.')
+        sys.exit(0)
+    rid = post(f'{uid}/media', media_type='REELS', video_url=video, caption=texto, share_to_feed='true')['id']
+    esperar(rid, intentos=72)  # hasta 6 minutos
+    pub = post(f'{uid}/media_publish', creation_id=rid)
+    link = get(pub['id'], fields='permalink').get('permalink')
+    print('Publicado (reel):', link)

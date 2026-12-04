@@ -1,6 +1,7 @@
 name: Instagram
 
-# Carrusel semanal «Este finde» en las cuentas de Instagram de cada zona (API de Instagram, «unified login»).
+# Carrusel semanal «Este finde» y, justo después, el reel (mismas tarjetas en vídeo, sin música) en las cuentas de Instagram
+# de cada zona (API de Instagram, «unified login»). Cada uno deja su marca del día: ig-<cuenta>-<día> e ig-reel-<cuenta>-<día>.
 # El token de cada cuenta va en el secreto IG_<CUENTA>_TOKEN; nunca se imprime en el registro (el repositorio es público).
 # IG_AUTO = "1": las ejecuciones programadas publican de verdad ("0" = solo enseñar lo que publicarían).
 # Lo lanza a su hora el reloj de Supabase (cron «ig-carrusel» → public.ig_lanzar()); estos intentos de GitHub son de respaldo.
@@ -18,7 +19,7 @@ on:
         required: true
         default: madrid
       modo:
-        description: "yo = comprobar el token · carrusel = publicar el carrusel del finde"
+        description: "yo = comprobar el token · carrusel = publicar el carrusel del finde y el reel · reel = solo el reel"
         required: true
         default: yo
       prueba:
@@ -85,8 +86,16 @@ jobs:
           path: engine/.ig-hecho
           key: ig-${{ matrix.cuenta }}-${{ steps.m.outputs.dia }}
           lookup-only: true
+      - name: ¿Reel ya publicado hoy?
+        id: hecho_reel
+        if: (steps.m.outputs.modo == 'carrusel' || steps.m.outputs.modo == 'reel') && steps.m.outputs.dry != '1'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830  # v4
+        with:
+          path: engine/.ig-reel-hecho
+          key: ig-reel-${{ matrix.cuenta }}-${{ steps.m.outputs.dia }}
+          lookup-only: true
       - name: Instagram
-        if: steps.m.outputs.modo != 'none' && steps.hecho.outputs.cache-hit != 'true'
+        if: steps.m.outputs.modo != 'none' && steps.m.outputs.modo != 'reel' && steps.hecho.outputs.cache-hit != 'true'
         env:
           IG_DRY: ${{ steps.m.outputs.dry }}
           IG_MADRID_TOKEN: ${{ secrets.IG_MADRID_TOKEN }}
@@ -101,3 +110,22 @@ jobs:
         with:
           path: engine/.ig-hecho
           key: ig-${{ matrix.cuenta }}-${{ steps.m.outputs.dia }}
+      # el reel va después del carrusel (si el carrusel falla, no sale); si el reel falla, el carrusel ya quedó marcado
+      # y el siguiente intento solo publica el reel
+      - name: Reel
+        id: reel
+        if: (steps.m.outputs.modo == 'carrusel' || steps.m.outputs.modo == 'reel') && steps.hecho_reel.outputs.cache-hit != 'true'
+        env:
+          IG_DRY: ${{ steps.m.outputs.dry }}
+          IG_MADRID_TOKEN: ${{ secrets.IG_MADRID_TOKEN }}
+          IG_BILBAO_TOKEN: ${{ secrets.IG_BILBAO_TOKEN }}
+          IG_BARCELONA_TOKEN: ${{ secrets.IG_BARCELONA_TOKEN }}
+        run: python3 src/ig_post.py "${{ matrix.cuenta }}" reel
+      - name: Marcar el reel como publicado hoy
+        if: steps.reel.outcome == 'success' && steps.m.outputs.dry != '1'
+        run: echo ok > .ig-reel-hecho
+      - if: steps.reel.outcome == 'success' && steps.m.outputs.dry != '1'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830  # v4
+        with:
+          path: engine/.ig-reel-hecho
+          key: ig-reel-${{ matrix.cuenta }}-${{ steps.m.outputs.dia }}

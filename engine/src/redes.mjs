@@ -44,7 +44,9 @@ for (const r of lista) {
     await rp.close();
     const txt = path.join(dir, 'reel.txt');
     fs.writeFileSync(txt, lista_f.join('\n') + `\nfile '${path.join(dir, `r${r.slides - 1}.png`)}'\n`);
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', txt, '-vf', 'fps=30,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-movflags', '+faststart', path.join(dir, 'reel.mp4')]);
+    // pista de audio muda (AAC): la API de Instagram publica el reel sin música; al subirlo a mano se puede añadir una canción encima
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', txt, '-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100',
+      '-vf', 'fps=30,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-c:a', 'aac', '-b:a', '64k', '-shortest', '-movflags', '+faststart', path.join(dir, 'reel.mp4')]);
     for (let i = 0; i < r.slides; i++) fs.unlinkSync(path.join(dir, `r${i}.png`));
     fs.unlinkSync(path.join(dir, 'p0.png'));
     fs.unlinkSync(txt);

@@ -37,10 +37,13 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET: ${{ secrets.SUPABASE_SECRET }}
           ONLY: ${{ inputs.cities }}
+          # la revisión mensual automática, solo en las zonas prioritarias (a mano se puede pedir cualquiera)
+          PRIORIDAD: madrid,barcelona,bizkaia,bilbao,gipuzkoa,donostia,araba,vitoria
         run: |
           # automático: solo el primer lunes del mes (por gasto de IA); a mano se puede lanzar cuando se quiera
           if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%d)" -gt 7 ]; then echo "cities=[]" >> "$GITHUB_OUTPUT"
           elif [ -n "$ONLY" ]; then echo "cities=$(python3 -c 'import json,os; print(json.dumps([c.strip() for c in os.environ["ONLY"].split(",") if c.strip()]))')" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "schedule" ]; then echo "cities=$(python3 -c 'import json,os; print(json.dumps(os.environ["PRIORIDAD"].split(",")))')" >> "$GITHUB_OUTPUT"
           else echo "cities=$(curl -sf "$SUPABASE_URL/rest/v1/cities?select=id&status=eq.publicada&order=position" -H "apikey: $SUPABASE_SECRET" -H "Authorization: Bearer $SUPABASE_SECRET" | python3 -c 'import json,sys; print(json.dumps([c["id"] for c in json.load(sys.stdin)]))')" >> "$GITHUB_OUTPUT"; fi
 
   audit:
@@ -69,4 +72,6 @@ jobs:
           BUREO_AUDIT_GROUPS: ${{ inputs.groups }}
           BUREO_AUDIT_DEBUG: ${{ inputs.debug }}
           BUREO_CITY: ${{ matrix.city }}
+          # tope de gasto por zona (la búsqueda web se cobra aparte): 8 zonas × 0,15 $ = 1,20 $ al mes como mucho
+          BUREO_AUDIT_MAX_USD: "0.15"
         run: python3 src/audit.py

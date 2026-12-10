@@ -82,9 +82,11 @@ function detailsHtml(e) {
     : '<p class="note" data-details="' + e.id + '">Cargando la información de la ficha…</p>';
   return `<div data-details="${e.id}">${d.split(/\n{2,}/).map(p => `<p>${esc(p)}</p>`).join('')}<p class="note">Texto de la web del evento.</p></div>`;
 }
-// imágenes: solo de fuentes oficiales y de datos abiertos; con «ahorro de datos» activado no se cargan
+// imágenes: solo de fuentes oficiales y de datos abiertos, o carteles que nos han mandado los organizadores (alojados en /img/ev/);
+// con «ahorro de datos» activado no se cargan
+const IMG_ORG = /^https:\/\/(pruebas\.)?limonplanes\.com\/img\/ev\/[\w-]+\.webp$/;
 const OFICIAL = /^https:\/\/([a-z0-9-]+\.)*(euskadi\.eus|zaragoza\.es|esmadrid\.com|madridcitytourism\.com|madrid\.es|donostiakultura\.eus|donostia\.eus|bilbao\.eus|vitoria-gasteiz\.org|gijon\.es|bizkaia\.eus|gipuzkoa\.eus|araba\.eus)\//;
-const imgOf = e => (!AHORRO && e.imagen && OFICIAL.test(e.imagen)) ? e.imagen : '';
+const imgOf = e => (!AHORRO && e.imagen && (OFICIAL.test(e.imagen) || IMG_ORG.test(e.imagen))) ? e.imagen : '';
 const EMO = { musica: '🎵', escena: '🎭', arte: '🖼️', patrimonio: '🏛️', cine: '🎬', letras: '📚', ciencia: '🔬', gastro: '🍽️', aprender: '✏️', naturaleza: '🌿', ciudad: '🎉', deporte: '🏃', mascotas: '🐾', ferias: '🛍️', familia: '🧒', comunidad: '🤝' };
 // bajo la fecha: la foto oficial en pequeño si la hay (P11; carga diferida y nada con «ahorro de datos»); si no, el icono del tipo de plan
 function thumb(e, open) {
@@ -107,7 +109,7 @@ function card(e, opt) {
   const price = (e.gratis ? '<span class="tag free">Gratis</span>' : (precioVale ? `<span class="tag">${esc(e.precio)}</span>` : '')) + (vh ? `<span class="tag free" title="La ficha menciona condiciones para: ${esc(vh)}. Compruébalo en la web.">Posible descuento para ti</span>` : '');
   const why = opt.info ? `<div class="why">${esc(opt.info)}</div>` : opt.reason ? `<div class="why"><b>Por qué:</b> ${esc(opt.reason)}</div>` : opt.why && opt.why.length ? `<div class="why">Te encaja: ${esc(opt.why.slice(0, 3).join(' · '))}</div>` : '';
   const more = open ? `<div class="more" id="m-${e.id}">
-        ${imgOf(e) ? `<img class="evimg" src="${esc(imgOf(e))}" alt="" loading="lazy" decoding="async">` : ''}
+        ${imgOf(e) ? `<img class="evimg${IMG_ORG.test(e.imagen) ? ' cartel' : ''}" src="${esc(imgOf(e))}" alt="" loading="lazy" decoding="async">` : ''}
         ${e.descripcion ? `<p>${esc(e.descripcion)}</p>` : detailsHtml(e)}
         ${typeof dondeVerla === 'function' ? dondeVerla(e) : ''}
         ${e.hora && e.hora.length >= 40 ? `<p class="note">${esc(e.hora)}</p>` : ''}

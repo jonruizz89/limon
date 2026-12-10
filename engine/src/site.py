@@ -276,7 +276,9 @@ PAGES = []
 
 
 def app_link(e):
-    c = e['city_id'] if not byc[e['city_id']].get('parent') else byc[e['city_id']]['parent']
+    # la provincia solo si está publicada (Madrid cuelga de la Comunidad de Madrid mientras esta sigue en borrador)
+    p = byc[e['city_id']].get('parent')
+    c = p if p in byc else e['city_id']
     return f"/?c={c}&ev=e{e['id']}"
 
 

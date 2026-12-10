@@ -593,7 +593,7 @@
       return best && best[1] < 3 && (prov.districts || []).includes(best[0]) ? prov.id + '|' + best[0] : prov.id;
     }
     // cerca de una ciudad sin provincia entera (p. ej. el área de Madrid)
-    const near = pub.filter((c) => c.kind !== 'provincia' && !c.parent && kmTo(lat, lng, c.lat, c.lng) < 30).sort(byDist)[0];
+    const near = pub.filter((c) => c.kind !== 'provincia' && !pub.some((p) => p.id === c.parent) && kmTo(lat, lng, c.lat, c.lng) < 30).sort(byDist)[0];
     return near ? near.id : null;
   }
   const getPos = (timeout) => new Promise((ok, ko) => navigator.geolocation

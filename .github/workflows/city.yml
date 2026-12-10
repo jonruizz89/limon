@@ -48,7 +48,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET: ${{ secrets.SUPABASE_SECRET }}
           INPUT_CITY: ${{ inputs.city }}
-          BORRADOR_DIARIO: murcia   # zonas en borrador que se cargan cada noche mientras se revisan (separadas por comas)
+          BORRADOR_DIARIO: murcia,comunidad-madrid   # zonas en borrador que se cargan cada noche mientras se revisan (separadas por comas)
         run: |
           if [ -n "$INPUT_CITY" ]; then
             echo "cities=[\"$INPUT_CITY\"]" >> "$GITHUB_OUTPUT"

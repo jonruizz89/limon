@@ -1,4 +1,4 @@
-# Limón (antes Bureo)
+# Limón
 
 Los planes de tu ciudad que van contigo. Limón (limonplanes.com) reúne la agenda de Madrid (Ayuntamiento, esMadrid y grandes recintos),
 une los duplicados, clasifica cada evento en 152 categorías y te enseña lo que encaja con tus intereses.

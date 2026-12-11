@@ -92,3 +92,7 @@ authenticated_security_definer_function_executable:contar
 # Contador de los frenos de uso (solo lo toca el servidor)
 rls_enabled_no_policy:rate_hits
 authenticated_security_definer_function_executable:notif_leidas
+
+# Aperturas únicas por día: sal del día y resúmenes (hash) de las conexiones que ya contaron; solo los usa contar_apertura (11-12-2026)
+rls_enabled_no_policy:app_open_sal
+rls_enabled_no_policy:app_open_vistos

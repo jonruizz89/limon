@@ -190,8 +190,17 @@
 
   const toDbId = (id) => Number(String(id).replace(/^e/, ''));
   // ---------- contadores anónimos (solo números por día y zona: de dónde llega la visita y qué hace; sin persona ni dispositivo)
+  // los robots y navegadores automáticos (pruebas, buscadores, vistas previas de enlaces) no cuentan
+  const esRobot = (() => { try { return navigator.webdriver === true || /headless|\bbot\b|bot\/|bot;|adsbot|crawl|spider|slurp|facebookexternalhit|meta-external|lighthouse|preview/i.test(navigator.userAgent || ''); } catch (e) { return false; } })();
+  // las vistas previas de enlaces de Meta abren la página con un navegador normal y se van: la visita solo cuenta cuando alguien toca, desliza o teclea
+  function alInteractuar(fn) {
+    const tipos = ['pointerdown', 'touchstart', 'keydown', 'wheel'];
+    let hecho = false;
+    const ya = () => { if (hecho) return; hecho = true; tipos.forEach((t) => removeEventListener(t, ya, true)); fn(); };
+    tipos.forEach((t) => addEventListener(t, ya, { capture: true, passive: true }));
+  }
   window.limonContar = function (que) {
-    if (location.hostname !== 'limonplanes.com' || !sb) return;
+    if (location.hostname !== 'limonplanes.com' || !sb || esRobot) return;
     aTiempo(sb.rpc('contar', { p_city: C.city, p_que: que }), 4000).catch(() => { });
   };
   // de dónde llega la visita, una vez por sesión: ?o= de nuestros enlaces (ig, x, wa, tg, fb, c = compartido) o la web anterior
@@ -680,10 +689,13 @@
       if (/^[a-z0-9_-]{2,30}$/.test(zg || C.city)) pedirEventos(zg || C.city).catch(() => { });
       await loadCities();
       sp(0.3);
-      // contador anónimo de aperturas por ciudad y día (solo un número: sin datos de la persona ni del dispositivo)
-      if (location.hostname === 'limonplanes.com') aTiempo(sb.rpc('contar_apertura', { p_city: C.city }), 4000).catch(() => { });
+      // contador anónimo de aperturas por ciudad y día: el servidor cuenta cada conexión una sola vez al día (sin guardar la IP)
+      // y el origen de la visita; los dos solo cuando hay una persona (primer toque o tecla) y nunca para robots
       const og = origenVisita();
-      if (og) window.limonContar('origen:' + og);
+      if (location.hostname === 'limonplanes.com' && !esRobot) alInteractuar(() => {
+        aTiempo(sb.rpc('contar_apertura', { p_city: C.city }), 4000).catch(() => { });
+        if (og) window.limonContar('origen:' + og);
+      });
       const [tax, evs, srcs, cuts] = await Promise.all([loadTaxonomy(), loadEvents(), loadSources(), loadClosures()]);
       window.limonAudit = () => loadAudit().catch(() => null);  // auditoría de cobertura: solo se pide al abrir «Fuentes»
       centerOn(evs);

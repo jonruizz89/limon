@@ -143,6 +143,7 @@ import datetime as _d0
 desde = (_d0.date.today() - _d0.timedelta(days=2)).isoformat()
 mios = {r['ext_key'] for r in rows}
 prev, extra, ya_estan, de_fuera = {}, {}, set(), {}
+ini_db = {}  # fecha de inicio que ya tiene en la base cada plan de esta carga
 # fuentes leídas en esta carga: un plan de la base que solo viene de ellas y hoy no aparece es un sobrante (lo retira el paso 4)
 fuentes_hoy = {sources[n] for n in ((data.get('meta') or {}).get('por_fuente') or {f['nombre'] for e in evs for f in e['fuentes']}) if n in sources}
 off = 0
@@ -155,6 +156,7 @@ while True:
                               {u for u in (C.url_ficha(x.get('url')) for x in r.get('event_sources') or []) if u})
         else:
             ya_estan.add(r['ext_key'])
+            ini_db[r['ext_key']] = r['starts_on']
         de_fuera[r['id']] = any(x.get('source_id') not in fuentes_hoy for x in r.get('event_sources') or [])
     if len(got) < 1000:
         break
@@ -242,6 +244,14 @@ for _id, _k in list(cambio_clave.items()):
         print('clave ya usada por otra fila, no se cambia:', _id, _k)
 if cambio_clave:
     print('planes que conservan su ficha con la clave nueva', len(cambio_clave))
+
+# un plan que ya está en curso según la base (inicio pasado) no retrasa su inicio a una fecha futura: pasa cuando la fuente
+# trae mal el primer día (p. ej. el Mercado de Navidad de Bilbao, del 4 dic, que Kulturklik da desde el 19) y se corrige a mano
+_hoy = _d0.date.today().isoformat()
+for r in rows:
+    _ini = ini_db.get(r['ext_key'])
+    if _ini and _ini < _hoy < r['starts_on']:
+        r['starts_on'] = _ini
 
 eid = dict(ajenos)
 for part in chunks(rows, 400):

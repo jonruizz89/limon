@@ -429,30 +429,32 @@ a.pill { text-decoration: none; color: inherit }
 .cartelbox span:nth-child(2) { flex: 1; }
 .cartelhead { margin: 0 0 12px; }
 
-/* ---------- Explorar: lista o mapa (mapa.js) */
+/* ---------- Para ti y Explorar: lista o mapa (mapa.js) */
 .exbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 8px }
+.exbar.vonly { justify-content: flex-end; margin: 0 0 4px }
 .exbar #ex-count { margin: 0 }
 .vseg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); padding: 3px; gap: 2px; flex: none }
 .vbtn { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--ink); font: 600 13.5px var(--f-body); padding: 7px 12px; border-radius: 999px; cursor: pointer; min-height: 36px }
 .vbtn[aria-pressed="true"] { background: var(--strong); color: var(--strong-ink) }
-#ex-mapbox .mapwrap { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); isolation: isolate }
-#ex-map { height: calc(100vh - 330px); height: calc(100dvh - 330px); min-height: 360px; background: var(--chip); z-index: 0 }
-#ex-map.night .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) grayscale(.6) brightness(.9) contrast(.85) }
-#ex-mapnote { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 2px 0 }
+.mapbox .mapwrap { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); isolation: isolate }
+.planmap { height: calc(100vh - 330px); height: calc(100dvh - 330px); min-height: 360px; background: var(--chip); z-index: 0 }
+.planmap.night .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) grayscale(.6) brightness(.9) contrast(.85) }
+.mapnote { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 2px 0 }
 .leyenda { display: flex; flex-wrap: wrap; gap: 4px 12px }
 .leyenda span { display: inline-flex; align-items: center; gap: 5px }
 .leyenda i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px rgba(0,0,0,.15) }
 .mgrupo { border-radius: 50%; background: #FFD43B; color: #2B2306; font: 700 13px var(--f-body); border: 2px solid #2B2306; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: pointer; box-sizing: border-box }
 .mgrupo span { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; line-height: 1 }
 /* planes del punto elegido: sobre la parte de abajo del mapa */
-#ex-mapsel { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 500; max-height: 55%; overflow: auto; background: var(--bg); border-radius: 12px; padding: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.25); gap: 8px }
-#ex-mapsel[hidden] { display: none }
-#ex-mapsel .selhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 2px 4px; font-size: 14px }
+.mapsel { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 500; max-height: 55%; overflow: auto; background: var(--bg); border-radius: 12px; padding: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.25); gap: 8px }
+.mapsel[hidden] { display: none }
+.mapsel .selhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 2px 4px; font-size: 14px }
 @media (min-width: 1024px) {
   /* lista a la izquierda y mapa fijo a la derecha */
-  #v-explorar.conmapa #ex-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 46%); gap: 20px; align-items: start }
-  #v-explorar.conmapa #ex-list { grid-template-columns: minmax(0, 1fr) }
-  #v-explorar.conmapa #ex-mapbox { position: sticky; top: 118px }
-  #v-explorar.conmapa #ex-map { height: calc(100vh - 170px); min-height: 420px }
-  #v-explorar.conmapa #ex-more { justify-self: center }
+  .conmapa .mapcuerpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 46%); gap: 20px; align-items: start }
+  .conmapa #ex-list, .conmapa #pt-list, .conmapa .ai { grid-template-columns: minmax(0, 1fr) }
+  .conmapa .ai > article.card:not(.abierta) { grid-column: 1 / -1 }
+  .conmapa .mapbox { position: sticky; top: 118px }
+  .conmapa .planmap { height: calc(100vh - 170px); min-height: 420px }
+  .conmapa #ex-more, .conmapa #pt-more { justify-self: center }
 }

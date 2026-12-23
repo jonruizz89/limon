@@ -103,7 +103,7 @@ function renderExplorar() {
     : nOc ? `<button class="cartelbox" data-cartel="todo"><span aria-hidden="true">🎭</span> <span>Además, en cartel estos días: ${[ocultos.teatro + ocultos.lirica ? `${ocultos.teatro + ocultos.lirica} ${ocultos.teatro + ocultos.lirica === 1 ? 'obra o espectáculo' : 'obras y espectáculos'}` : '', ocultos.cine ? `${ocultos.cine} ${ocultos.cine === 1 ? 'ciclo o película' : 'ciclos y películas'}` : ''].filter(Boolean).join(' y ')}</span> <b>Ver ›</b></button>` : '';
   $('ex-list').innerHTML = cartelHtml + cineBox + (res.length ? zoneNote() : '') + (conSeccion(res.slice(0, state.exShown), x => card(x.e, { occ: x.occ })) || (cineBox ? '' : q ? `<div class="empty">Ningún plan coincide con «${esc($('ex-q').value.trim())}» en estas fechas.</div>` : '<div class="empty">Ningún evento con esos filtros.</div>'));
   $('ex-more').hidden = res.length <= state.exShown;
-  if (typeof pintaMapa === 'function') pintaMapa(res);  // mapa.js
+  if (typeof pintaMapa === 'function') pintaMapa(res, 'ex');  // mapa.js
 }
 function renderAgenda() {
   // cada plan en el día que eligió ir («¿Qué día vas?») o, si no, en su próxima fecha

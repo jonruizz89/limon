@@ -165,6 +165,7 @@ function renderParaTi() {
     $('pt-list').insertAdjacentHTML('beforeend', cartelLinea(a, b) + resumenCard());
     $('pt-more').hidden = items.length <= state.ptShown;
     document.querySelectorAll('[data-when]').forEach(b => b.setAttribute('aria-pressed', b.dataset.when === state.when));
+    if (typeof pintaMapa === 'function') pintaMapa(items, 'pt');  // mapa.js
     return;
   }
   const items = [];
@@ -190,6 +191,7 @@ function renderParaTi() {
   $('pt-list').insertAdjacentHTML('beforeend', cartelLinea(a, b) + resumenCard());
   $('pt-more').hidden = items.length <= state.ptShown;
   document.querySelectorAll('[data-when]').forEach(b => b.setAttribute('aria-pressed', b.dataset.when === state.when));
+  if (typeof pintaMapa === 'function') pintaMapa(items, 'pt');  // mapa.js
 }
 // ---------- avisos de la pantalla (instalar la app, permiso de medición, «¿al final fuiste?»): como mucho uno, y después de la
 // tercera tarjeta, nunca por encima de los planes. Solo va arriba el «¿fuiste?» que se abre desde un aviso o mientras se valora.

@@ -158,8 +158,16 @@ async function locateZone(btn) {
 function zonaSet(z) {
   window.limonCity.set(z).catch(() => toast('No se han podido descargar los planes de esa zona. Revisa tu conexión: sigues en ' + CITY.name + '.'));
 }
+// nombre que se enseña de una zona: «Madrid», «Bizkaia» o el municipio («bizkaia|Getxo» → «Getxo»)
+function zonaNombre(z) {
+  const [b, m] = String(z || '').split('|'); if (m) return m;
+  const c = (window.limonCity.list() || []).find(x => x.id === b); return c ? c.name : '';
+}
 function renderZoneHint() {
   const box = $('zone-hint'); if (!box) return;
+  // recién cambiada de zona: aviso con la opción de volver a la de antes
+  let just = null; try { just = localStorage.getItem('bureo.city.just'); localStorage.removeItem('bureo.city.just'); } catch (e) { }
+  if (just && just !== window.limonCity.zone() && zonaNombre(just)) setTimeout(() => toast('Ahora ves los planes de ' + CITY.name + '.', () => zonaSet(just), 'Volver a ' + zonaNombre(just)), 400);
   if (window.__limonAutoZone) { window.__limonAutoZone = false; toast('Te enseñamos los planes de ' + CITY.name + ', donde estás. Puedes cambiar de zona arriba.'); }
   if (window.__limonNoZone) { window.__limonNoZone = false; store.set('zoneAsked', 1); toast('Aún no estamos en tu zona: te enseñamos Madrid. Puedes cambiar de zona arriba.'); }
   const show = !window.limonCity.chosen() && !store.get('zoneAsked', 0) && 'geolocation' in navigator;
@@ -191,10 +199,19 @@ function openZone() {
       : `<button class="zrow grp" data-zone-grp="${esc(g.id)}" aria-expanded="${abierta === g.id}"><span>${esc(g.name)}</span><span class="note">${g.options.length - 1} municipios ${abierta === g.id ? '▴' : '▾'}</span></button>` +
         (abierta === g.id ? `<div class="zkids">${g.options.map(o => fila({ v: o.v, t: o.t, p: '' })).join('')}</div>` : '')).join('');
   };
-  pinta();
-  $('zone-q').addEventListener('input', pinta);
+  // arriba, las zonas que has visto hace poco (si has usado más de una)
+  let rec = []; try { rec = JSON.parse(localStorage.getItem('bureo.city.recent') || '[]'); } catch (e) { }
+  rec = rec.filter((z, i) => z && rec.indexOf(z) === i && zonaNombre(z) && (window.limonCity.list() || []).some(c => c.id === z.split('|')[0] && c.status === 'publicada')).slice(0, 4);
+  const pinta0 = pinta;
+  const pintaTodo = () => {
+    pinta0();
+    if (rec.length > 1 && !$('zone-q').value.trim())
+      $('zone-list').insertAdjacentHTML('afterbegin', `<p class="zhead">Vistas hace poco</p>${rec.map(z => fila({ v: z, t: zonaNombre(z), p: z.includes('|') ? zonaNombre(z.split('|')[0]) : '' })).join('')}<p class="zhead">Todas las zonas</p>`);
+  };
+  pintaTodo();
+  $('zone-q').addEventListener('input', pintaTodo);
   $('zone-list').addEventListener('click', ev => {
-    const gr = ev.target.closest('[data-zone-grp]'); if (gr) { abierta = abierta === gr.dataset.zoneGrp ? null : gr.dataset.zoneGrp; pinta(); return; }
+    const gr = ev.target.closest('[data-zone-grp]'); if (gr) { abierta = abierta === gr.dataset.zoneGrp ? null : gr.dataset.zoneGrp; pintaTodo(); return; }
     const z = ev.target.closest('[data-zone-v]'); if (z) { if (z.dataset.zoneV === zone) closeSheets(); else zonaSet(z.dataset.zoneV); }
   });
 }

@@ -103,6 +103,7 @@ function renderExplorar() {
     : nOc ? `<button class="cartelbox" data-cartel="todo"><span aria-hidden="true">🎭</span> <span>Además, en cartel estos días: ${[ocultos.teatro + ocultos.lirica ? `${ocultos.teatro + ocultos.lirica} ${ocultos.teatro + ocultos.lirica === 1 ? 'obra o espectáculo' : 'obras y espectáculos'}` : '', ocultos.cine ? `${ocultos.cine} ${ocultos.cine === 1 ? 'ciclo o película' : 'ciclos y películas'}` : ''].filter(Boolean).join(' y ')}</span> <b>Ver ›</b></button>` : '';
   $('ex-list').innerHTML = cartelHtml + cineBox + (res.length ? zoneNote() : '') + (conSeccion(res.slice(0, state.exShown), x => card(x.e, { occ: x.occ })) || (cineBox ? '' : q ? `<div class="empty">Ningún plan coincide con «${esc($('ex-q').value.trim())}» en estas fechas.</div>` : '<div class="empty">Ningún evento con esos filtros.</div>'));
   $('ex-more').hidden = res.length <= state.exShown;
+  if (typeof pintaMapa === 'function') pintaMapa(res);  // mapa.js
 }
 function renderAgenda() {
   // cada plan en el día que eligió ir («¿Qué día vas?») o, si no, en su próxima fecha
@@ -190,7 +191,7 @@ function renderAll() {
   if (typeof cargaCartelera === 'function') cargaCartelera();
   pintaCuando();
   pintaTema();
-  $('stamp').innerHTML = `<button class="citybtn" id="city-btn" aria-haspopup="dialog" aria-label="${esc(CITY.name)}: cambiar de ciudad">${esc(CITY.name)} <span aria-hidden="true">▾</span></button>`;
+  $('stamp').innerHTML = `<button class="citybtn" id="city-btn" aria-haspopup="dialog" aria-label="${esc(CITY.name)}: cambiar de zona"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg><span class="cn">${esc(CITY.name)}</span><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`;
   document.querySelectorAll('.n-unicos').forEach(n => { n.textContent = EV.filter(e => e.unico && !esProf(e) && parse(e.fin) >= today && inZone(e)).length || ''; });
   $('n-unicos').textContent = EV.filter(e => e.unico && !esProf(e) && parse(e.fin) >= today && inZone(e)).length || '';
   renderFilters();

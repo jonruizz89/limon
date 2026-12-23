@@ -48,7 +48,7 @@ async function abrir(b, perfil, { sinArchivo = [], supabase = 'cortado', url = '
     }
     return r.abort();
   });
-  await p.route(/open-meteo|tile\.|cartocdn|openstreetmap|googletagmanager|plausible/, (r) => r.abort());
+  await p.route(/open-meteo|tile\.|cartocdn|openstreetmap|arcgisonline|googletagmanager|plausible/, (r) => r.abort());
   await p.goto(BASE + url);
   return { ctx, p, errores, estado };
 }
@@ -75,6 +75,13 @@ try {
         ok(igual(ex, [101, 102, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114]), T(`«Explorar» enseña los 13 planes de los próximos 30 días (${ex.length})`));
         const d12 = ex.filter((i) => [104, 102, 114].includes(i));
         ok(igual(d12, [104, 102, 114]) && ex.indexOf(104) < ex.indexOf(102) && ex.indexOf(102) < ex.indexOf(114), T('los de hoy, por hora: 20:00, 21:00, 22:30'));
+        // Lista / Mapa: el mapa sale con los mismos planes y la elección se recuerda; al volver a Lista, la lista entera
+        await p.click('#v-explorar [data-exvista="mapa"]');
+        await p.waitForTimeout(400);
+        // los planes de prueba no tienen coordenadas: el mapa sale y avisa de cuántos no se pueden situar (siguen en la lista)
+        ok(await p.isVisible('#ex-map') && /13 planes no tienen sitio en el mapa/.test(await p.textContent('#ex-mapnote')), T('«Mapa» en Explorar enseña el mapa y avisa de los planes sin sitio'));
+        await p.click('#v-explorar [data-exvista="lista"]');
+        ok(await p.isVisible('#ex-list') && !(await p.isVisible('#ex-map')) && igual(await planes(p, 'explorar'), ex), T('«Lista» vuelve a la lista con los mismos planes'));
       }
       ok(errores.length === 0, T(`arranque sin errores de consola${errores.length ? ': ' + errores.slice(0, 3).join(' | ') : ''}`));
       await ctx.close();
@@ -89,6 +96,17 @@ try {
       await p.click('#zone-list [data-zone-v="barcelona"]');
       await p.waitForSelector('#v-parati article.card [data-save="e201"]', { timeout: 20000 }).catch(() => { });
       ok(igual(await planes(p, 'parati'), [201, 202, 203, 204]) && /Barcelona/.test(await p.textContent('#city-btn')), T('cambiar a Barcelona enseña los planes de Barcelona'));
+      await p.waitForSelector('#toast:not([hidden])', { timeout: 5000 }).catch(() => { });
+      ok(/Volver a Madrid/.test(await p.textContent('#toast-undo').catch(() => '')), T('tras cambiar de zona, un aviso ofrece «Volver a Madrid»'));
+      // el «atrás» del navegador vuelve a la zona de antes, y se queda al recargar
+      await p.goBack(); await cargada(p);
+      ok(/Madrid/.test(await p.textContent('#city-btn')), T('el «atrás» del navegador vuelve a Madrid'));
+      await p.reload(); await cargada(p);
+      ok(/Madrid/.test(await p.textContent('#city-btn')), T('…y sigue en Madrid al recargar'));
+      await p.click('#city-btn');
+      ok(await p.locator('#zone-list .zhead').count() > 0, T('el selector enseña arriba las zonas vistas hace poco'));
+      await p.click('#zone-list [data-zone-v="barcelona"] >> nth=0');
+      await p.waitForSelector('#v-parati article.card [data-save="e201"]', { timeout: 20000 }).catch(() => { });
       await p.reload(); await cargada(p);
       ok(/Barcelona/.test(await p.textContent('#city-btn')), T('la zona elegida se recuerda al recargar'));
 

@@ -618,6 +618,12 @@
     CITIES = r.data || [];
     const qp = new URLSearchParams(location.search);
     let saved = null; try { saved = localStorage.getItem('bureo.city'); } catch (e) { }
+    // vuelta atrás tras cambiar de zona (?volver=): se recupera la zona de entonces y se quita del enlace
+    const qv = qp.get('volver');
+    if (qv && /^[a-z0-9_-]{2,30}(\|[^|]{1,80})?$/i.test(qv)) {
+      if (qv !== saved) { try { localStorage.setItem('bureo.city', qv); if (saved) localStorage.setItem('bureo.city.prev', saved); } catch (e) { } saved = qv; }
+      try { qp.delete('volver'); history.replaceState(history.state, '', location.pathname + (qp.toString() ? '?' + qp : '')); } catch (e) { }
+    }
     const [sid, smuni] = (saved || '').split('|');
     const pick = (id) => CITIES.find((c) => c.id === id);
     let base = null, muni = null;
@@ -669,8 +675,17 @@
         // sin archivo (p. ej. en pruebas, que no los genera) la app lee de la base de datos: se cambia igual; sin red, no
         if (!/^sin archivo/.test(e && e.message || '') || navigator.onLine === false) throw new Error('sin conexión');
       }
-      try { const prev = localStorage.getItem('bureo.city'); if (prev && prev !== id) localStorage.setItem('bureo.city.prev', prev); localStorage.setItem('bureo.city', id); } catch (e) { }
+      const prev = window.limonCity.zone();
+      try {
+        if (prev && prev !== id) { localStorage.setItem('bureo.city.prev', prev); localStorage.setItem('bureo.city.just', prev); }
+        localStorage.setItem('bureo.city', id);
+        // zonas vistas hace poco (para ponerlas arriba en el selector)
+        const rec = JSON.parse(localStorage.getItem('bureo.city.recent') || '[]').filter((z) => z !== id && z !== prev);
+        localStorage.setItem('bureo.city.recent', JSON.stringify([id, prev].filter(Boolean).concat(rec).slice(0, 4)));
+      } catch (e) { }
       if (user) await sb.from('profiles').update({ city_id: base }).eq('id', user.id);
+      // el «atrás» del móvil o del navegador vuelve a la zona anterior: la entrada actual del historial lo recuerda
+      try { if (prev && prev !== id) history.replaceState(history.state, '', location.pathname + '?volver=' + encodeURIComponent(prev)); } catch (e) { }
       location.href = location.pathname;
     },
     zone: () => (C.muni ? C.city + '|' + C.muni : C.city),
@@ -678,6 +693,17 @@
     async locate() { const [la, lo] = await getPos(10000); return zoneAt(la, lo); },
     chosen: () => { try { return !!localStorage.getItem('bureo.city') || new URLSearchParams(location.search).has('c'); } catch (e) { return true; } }
   };
+
+  // al volver atrás, el navegador puede restaurar la página tal cual estaba (con la zona de entonces en pantalla):
+  // la zona guardada pasa a ser la que se ve, para que al recargar no cambie
+  window.addEventListener('pageshow', (ev) => {
+    if (!ev.persisted || !CITY) return;
+    try {
+      const z = window.limonCity.zone(), cur = localStorage.getItem('bureo.city');
+      if (cur && cur !== z) { localStorage.setItem('bureo.city.prev', cur); localStorage.setItem('bureo.city', z); localStorage.removeItem('bureo.city.just'); }
+      if (/[?&]volver=/.test(location.search)) history.replaceState(history.state, '', location.pathname);
+    } catch (e) { }
+  });
 
   window.bootLimon = async function (startApp) {
     $('pt-h').textContent = 'Cargando planes…';

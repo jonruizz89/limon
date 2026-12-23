@@ -34,13 +34,14 @@ iniciaMisCalles();          // calle.js: formulario de «mis calles»
 iniciaBuscadorYOpciones();  // vistas.js: buscador de arriba y opciones de Perfil
 iniciaGustosYCerca();       // parati.js: «cuéntanos qué te gusta» y «ahora cerca de ti»
 iniciaAviso();              // base.js: botones del aviso (deshacer y cerrar)
+iniciaMapa();               // mapa.js: el punto resaltado al pasar por la lista y el cambio móvil/ordenador
 
 // Clics: cada tema atiende los suyos, con las funciones clic… de su archivo. Se prueban EN ESTE ORDEN y gana la
 // primera que lo reconoce (devuelve algo distinto de false). No reordenar: hay controles dentro de otros.
 const CLICS = [
   clicEnlaceDeLaApp, clicAccGo, clicDia, clicHome, clicCampana, clicCuenta, clicCakind, clicCaday, clicCadayGo, clicCutmas, clicRmtema, clicRmtcat, clicAiRefresh, clicFtoggle, clicFset, clicFcartel, clicCartel,
   clicFclear, clicCutmap, clicCutgo, clicRmstreet, clicFiltroDeTarjeta, clicExClear, clicGoto, clicMas, clicSave, clicDismiss, clicWent,
-  clicSheetClose, clicCityBtn, clicNuevosVer, clicInteresesRapido, clicTema, clicCuando, clicCalq, clicCalm, clicCald, clicCalok,
+  clicSheetClose, clicExVista, clicExSel, clicCityBtn, clicNuevosVer, clicInteresesRapido, clicTema, clicCuando, clicCalq, clicCalm, clicCald, clicCalok,
   clicInstalarNo, clicInstalar, clicQgrp, clicQfr, clicQver, clicQmas, clicSharev, clicShareYa, clicIcs, clicResumenNo, clicShareFinde, clicZoneWider, clicZoneLocate, clicZoneHintX,
   clicCity, clicIdeas, clicProf, clicList, clicSocial, clicTopic, clicAddlist, clicRate, clicSocEdit, clicSocCancel, clicSocShare,
   clicSocContacts, clicYear, clicYearShare, clicListPub, clicListShare, clicListDel, clicListFollow, clicGoev, clicRoute, clicInvite,

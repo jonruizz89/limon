@@ -76,19 +76,19 @@ try {
         const d12 = ex.filter((i) => [104, 102, 114].includes(i));
         ok(igual(d12, [104, 102, 114]) && ex.indexOf(104) < ex.indexOf(102) && ex.indexOf(102) < ex.indexOf(114), T('los de hoy, por hora: 20:00, 21:00, 22:30'));
         // Lista / Mapa: el mapa sale con los mismos planes y la elección se recuerda; al volver a Lista, la lista entera
-        await p.click('#v-explorar [data-vista="mapa"]');
+        await p.locator('[data-vista=\"mapa\"]:visible').first().click();
         await p.waitForTimeout(400);
         // los planes de prueba no tienen coordenadas: el mapa sale y avisa de cuántos no se pueden situar (siguen en la lista)
         ok(await p.isVisible('#ex-map') && /13 planes no tienen sitio en el mapa/.test(await p.textContent('#ex-mapnote')), T('«Mapa» en Explorar enseña el mapa y avisa de los planes sin sitio'));
-        await p.click('#v-explorar [data-vista="lista"]');
+        await p.locator('[data-vista=\"lista\"]:visible').first().click();
         ok(await p.isVisible('#ex-list') && !(await p.isVisible('#ex-map')) && igual(await planes(p, 'explorar'), ex), T('«Lista» vuelve a la lista con los mismos planes'));
         // también en Para ti, y la elección vale para las dos pestañas
         await ir(p, 'parati');
-        await p.click('#v-parati [data-vista="mapa"]'); await p.waitForTimeout(400);
+        await p.locator('[data-vista=\"mapa\"]:visible').first().click(); await p.waitForTimeout(400);
         ok(await p.isVisible('#pt-map') && /sitio en el mapa/.test(await p.textContent('#pt-mapnote')), T('«Mapa» también en Para ti'));
         await ir(p, 'explorar');
         ok(await p.isVisible('#ex-map'), T('…y Explorar se abre con el mapa elegido en Para ti'));
-        await p.click('#v-explorar [data-vista="lista"]'); await p.waitForTimeout(250);
+        await p.locator('[data-vista=\"lista\"]:visible').first().click(); await p.waitForTimeout(250);
         await ir(p, 'parati');
         ok(await p.isVisible('#pt-list') && !(await p.isVisible('#pt-map')), T('…y al volver a Lista, Para ti también enseña la lista'));
         await ir(p, 'explorar');

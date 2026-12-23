@@ -30,14 +30,14 @@ function vistaMapa() {
 const mapaDe = (el) => { const s = el.closest('section.view'); return Object.keys(MAPAS).find(k => s && MAPAS[k].sec === s.id); };
 function clicExVista(ev) {
   const b = ev.target.closest('[data-vista]'); if (!b) return false;
-  const k = mapaDe(b);
+  const k = mapaDe(b) || { parati: 'pt', explorar: 'ex' }[state.tab];
   store.set(esEscritorio() ? 'exVistaPc' : 'exVista', b.dataset.vista);
   track('filtro', null, { k: 'vista', v: b.dataset.vista, tab: state.tab });
   Object.values(MAPAS).forEach(m => { m.sel = null; });
   renderAll();
   // en el móvil, el mapa a la vista (debajo de los filtros)
   if (k && !esEscritorio() && b.dataset.vista === 'mapa') {
-    const hd = (document.querySelector('header.top') || {}).offsetHeight || 120, y = $(k + '-vbar').getBoundingClientRect().top + scrollY - hd - 8;
+    const hd = (document.querySelector('header.top') || {}).offsetHeight || 120, y = $(k + '-mapbox').getBoundingClientRect().top + scrollY - hd - 8;
     window.scrollTo(0, Math.max(0, y));
   }
   return true;
@@ -51,7 +51,7 @@ function clicExSel(ev) {
 function pintaMapa(res, k = 'ex') {
   const M = MAPAS[k], on = vistaMapa(), pc = esEscritorio();
   if (!$(k + '-map')) return;
-  document.querySelectorAll(`#${M.sec} [data-vista]`).forEach(b => b.setAttribute('aria-pressed', String((b.dataset.vista === 'mapa') === on)));
+  document.querySelectorAll(`#${M.sec} [data-vista], #vtop [data-vista]`).forEach(b => b.setAttribute('aria-pressed', String((b.dataset.vista === 'mapa') === on)));
   $(M.sec).classList.toggle('conmapa', on);
   $(k + '-mapbox').hidden = !on;
   // en el móvil, el mapa ocupa el sitio de la lista

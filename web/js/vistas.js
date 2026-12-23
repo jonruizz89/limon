@@ -206,6 +206,7 @@ function go(t) {
   if (state.tab !== t) { track('pestana', null, { a: t }); if (!toastUndo || $('toast-undo').textContent !== 'Deshacer') $('toast').hidden = true; }
   if (t !== 'explorar') state.cartel = null;  // «En cartel» se cierra al cambiar de pestaña
   state.tab = t;
+  document.body.dataset.tab = t;  // el Lista/Mapa de arriba solo sale en Para ti y Explorar
   const nav = (t === 'unicos') ? 'parati' : (t === 'fuentes') ? 'intereses' : t;
   tabs.forEach(x => { $('v-' + x).hidden = x !== t; $('t-' + x).setAttribute('aria-selected', x === nav); });
   document.querySelectorAll('[data-bnav]').forEach(b => { if (b.dataset.bnav === nav) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });

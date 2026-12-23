@@ -30,18 +30,19 @@ function vistaMapa() {
 const mapaDe = (el) => { const s = el.closest('section.view'); return Object.keys(MAPAS).find(k => s && MAPAS[k].sec === s.id); };
 function clicExVista(ev) {
   const b = ev.target.closest('[data-vista]'); if (!b) return false;
-  const k = mapaDe(b) || { parati: 'pt', explorar: 'ex' }[state.tab];
-  store.set(esEscritorio() ? 'exVistaPc' : 'exVista', b.dataset.vista);
-  track('filtro', null, { k: 'vista', v: b.dataset.vista, tab: state.tab });
+  const k = mapaDe(b) || { parati: 'pt', explorar: 'ex' }[state.tab], v = b.dataset.vista;  // (el flotante cambia de vista al pintar)
+  store.set(esEscritorio() ? 'exVistaPc' : 'exVista', v);
+  track('filtro', null, { k: 'vista', v: v, tab: state.tab });
   Object.values(MAPAS).forEach(m => { m.sel = null; });
   renderAll();
-  // en el móvil, el mapa a la vista (debajo de los filtros)
   // en el móvil, al cambiar de vista se va al principio de los resultados (el mapa o la lista, justo debajo de los filtros)
-  if (k && !esEscritorio()) {
-    const dest = b.dataset.vista === 'mapa' ? $(k + '-mapbox') : $(k + '-main');
+  // (después de pintar: Explorar se pinta un momento más tarde)
+  if (k && !esEscritorio()) setTimeout(() => {
+    const dest = v === 'mapa' ? $(k + '-mapbox') : $(k + '-main');
+    if (!dest || dest.hidden) return;
     const hd = (document.querySelector('header.top') || {}).offsetHeight || 120, y = dest.getBoundingClientRect().top + scrollY - hd - 8;
-    if (b.dataset.vista === 'mapa' || y < scrollY) window.scrollTo(0, Math.max(0, y));
-  }
+    if (v === 'mapa' || y < scrollY) window.scrollTo(0, Math.max(0, y));
+  }, 80);
   return true;
 }
 function clicExSel(ev) {

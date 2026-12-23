@@ -356,8 +356,18 @@ def llm_events(text, base, city_name, today):
         out = tool_call(system, user, EXTRACT_TOOL, max_tokens=8000) or {}
         if out.get('eventos'):
             ia_cache_put(city_name, user, out)
+    if not isinstance(out, dict):
+        out = {}
+    lista = out.get('eventos') or []
+    if isinstance(lista, str):  # a veces la IA devuelve la lista como texto JSON (y así se guardó en la caché)
+        try:
+            lista = json.loads(lista)
+        except ValueError:
+            lista = []
     evs = []
-    for e in out.get('eventos') or []:
+    for e in lista if isinstance(lista, list) else []:
+        if not isinstance(e, dict):
+            continue
         ini, _ = parse_when(e.get('inicio')); fin, _ = parse_when(e.get('fin'))
         if not ini or not e.get('titulo'):
             continue

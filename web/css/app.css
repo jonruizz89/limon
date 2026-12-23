@@ -436,10 +436,13 @@ a.pill { text-decoration: none; color: inherit }
 /* en el móvil, Lista/Mapa va junto al buscador de arriba (solo en Para ti y Explorar), sin fila propia */
 .qrow { display: flex; gap: 8px; align-items: center; min-width: 0 }
 .qrow .search { flex: 1; min-width: 0 }
-.vtop { padding: 2px }
-.vtop .vbtn { padding: 0; width: 40px; min-height: 34px; justify-content: center }
-body:not([data-tab="parati"]):not([data-tab="explorar"]) .vtop { display: none }
-@media (max-width: 1023.98px) { #pt-vbar, #ex-vbar .vseg { display: none } }
+/* móvil y tableta: un botón flotante «Mapa» / «Lista» justo encima de la barra de abajo, sobre los resultados (como Airbnb o Google Maps) */
+.vflot { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 7; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; background: var(--strong); color: var(--strong-ink); font: 600 15px var(--f-body); padding: 11px 18px; min-height: 44px; box-shadow: 0 6px 20px rgba(0,0,0,.28); cursor: pointer }
+.vflot[hidden], body:not([data-tab="parati"]):not([data-tab="explorar"]) .vflot { display: none }
+@media (max-width: 760px) { .vflot { bottom: calc(74px + env(safe-area-inset-bottom, 0px)) } body:is([data-tab="parati"], [data-tab="explorar"]) .toast { bottom: calc(130px + env(safe-area-inset-bottom, 0px)) } }
+@media (min-width: 1024px) { .vflot { display: none !important } }
+/* con el botón flotante a la vista, el aviso (toast) sube un poco para no taparlo */
+@media (max-width: 1023.98px) { #pt-vbar, #ex-vbar .vseg { display: none } #pt-main, #ex-main { padding-bottom: 56px } }
 .exbar #ex-count { margin: 0 }
 .vseg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); padding: 3px; gap: 2px; flex: none }
 .vbtn { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--ink); font: 600 13.5px var(--f-body); padding: 7px 12px; border-radius: 999px; cursor: pointer; min-height: 36px }

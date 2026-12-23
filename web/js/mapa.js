@@ -36,9 +36,11 @@ function clicExVista(ev) {
   Object.values(MAPAS).forEach(m => { m.sel = null; });
   renderAll();
   // en el móvil, el mapa a la vista (debajo de los filtros)
-  if (k && !esEscritorio() && b.dataset.vista === 'mapa') {
-    const hd = (document.querySelector('header.top') || {}).offsetHeight || 120, y = $(k + '-mapbox').getBoundingClientRect().top + scrollY - hd - 8;
-    window.scrollTo(0, Math.max(0, y));
+  // en el móvil, al cambiar de vista se va al principio de los resultados (el mapa o la lista, justo debajo de los filtros)
+  if (k && !esEscritorio()) {
+    const dest = b.dataset.vista === 'mapa' ? $(k + '-mapbox') : $(k + '-main');
+    const hd = (document.querySelector('header.top') || {}).offsetHeight || 120, y = dest.getBoundingClientRect().top + scrollY - hd - 8;
+    if (b.dataset.vista === 'mapa' || y < scrollY) window.scrollTo(0, Math.max(0, y));
   }
   return true;
 }
@@ -47,11 +49,21 @@ function clicExSel(ev) {
   const k = mapaDe(x); if (k) { MAPAS[k].sel = null; pintaSel(k); }
   return true;
 }
+// botón flotante del móvil: enseña la otra vista («Mapa» si ves la lista, «Lista» si ves el mapa)
+const ICO_LISTA = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>';
+const ICO_MAPA = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>';
+function pintaFlot(on) {
+  const f = $('vflot'); if (!f) return;
+  f.hidden = false;
+  f.dataset.vista = on ? 'lista' : 'mapa';
+  f.innerHTML = on ? ICO_LISTA + 'Lista' : ICO_MAPA + 'Mapa';
+}
 // lo llaman renderParaTi y renderExplorar con los planes de su lista (ya filtrados): k = «pt» o «ex»
 function pintaMapa(res, k = 'ex') {
   const M = MAPAS[k], on = vistaMapa(), pc = esEscritorio();
   if (!$(k + '-map')) return;
-  document.querySelectorAll(`#${M.sec} [data-vista], #vtop [data-vista]`).forEach(b => b.setAttribute('aria-pressed', String((b.dataset.vista === 'mapa') === on)));
+  pintaFlot(on);
+  document.querySelectorAll(`#${M.sec} [data-vista]`).forEach(b => b.setAttribute('aria-pressed', String((b.dataset.vista === 'mapa') === on)));
   $(M.sec).classList.toggle('conmapa', on);
   $(k + '-mapbox').hidden = !on;
   // en el móvil, el mapa ocupa el sitio de la lista

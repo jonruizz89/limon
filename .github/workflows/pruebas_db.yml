@@ -75,9 +75,12 @@ jobs:
           if [ "$MODO" != "estructura" ]; then
             Z="'$(echo "$ZONAS" | sed "s/ //g; s/,/','/g")'"
             # cada tabla en trozos de 400 filas: «insert … select * from json_populate_recordset», respetando los identificadores
-            q() {  # $1 tabla  $2 consulta que devuelve sus filas
+            # $3 (opcional) condición sobre cada fila «r» al escribir: las tablas de un plan solo se cargan si ese plan está en
+            # pruebas (un plan que choca con otro ya cargado, p. ej. por la misma clave, no se inserta, y sus sesiones romperían)
+            q() {  # $1 tabla  $2 consulta que devuelve sus filas  [$3 condición]
+              W="${3:-true}"
               $B/psql "${DB[@]}" -tA -v ON_ERROR_STOP=1 -c "
-                select format('insert into public.%I overriding system value select * from json_populate_recordset(null::public.%I, %L) on conflict do nothing;', '$1', '$1', json_agg(to_json(t.x)))
+                select format('insert into public.%I overriding system value select * from json_populate_recordset(null::public.%I, %L) r where $W on conflict do nothing;', '$1', '$1', json_agg(to_json(t.x)))
                 from (select x, (row_number() over () - 1) / 400 as g from ($2) x) t group by g order by g" > "out/datos_$1.sql"
               echo "$1: $(grep -c . "out/datos_$1.sql") trozos"
             }
@@ -89,9 +92,9 @@ jobs:
             q sources "select * from public.sources where city_id in ($Z)"
             q venues "select * from public.venues where city_id in ($Z)"
             q events "select * from public.events where city_id in ($Z) and coalesce(ends_on, starts_on) >= current_date"
-            q event_sessions "select s.* from public.event_sessions s join public.events e on e.id = s.event_id where e.city_id in ($Z) and coalesce(e.ends_on, e.starts_on) >= current_date"
-            q event_categories "select c.* from public.event_categories c join public.events e on e.id = c.event_id where e.city_id in ($Z) and coalesce(e.ends_on, e.starts_on) >= current_date"
-            q event_sources "select s.* from public.event_sources s join public.events e on e.id = s.event_id join public.sources so on so.id = s.source_id where e.city_id in ($Z) and so.city_id in ($Z) and coalesce(e.ends_on, e.starts_on) >= current_date"
+            q event_sessions "select s.* from public.event_sessions s join public.events e on e.id = s.event_id where e.city_id in ($Z) and coalesce(e.ends_on, e.starts_on) >= current_date" 'exists (select 1 from public.events e where e.id = r.event_id)'
+            q event_categories "select c.* from public.event_categories c join public.events e on e.id = c.event_id where e.city_id in ($Z) and coalesce(e.ends_on, e.starts_on) >= current_date" 'exists (select 1 from public.events e where e.id = r.event_id)'
+            q event_sources "select s.* from public.event_sources s join public.events e on e.id = s.event_id join public.sources so on so.id = s.source_id where e.city_id in ($Z) and so.city_id in ($Z) and coalesce(e.ends_on, e.starts_on) >= current_date" 'exists (select 1 from public.events e where e.id = r.event_id)'
             q closures "select * from public.closures where city_id in ($Z)"
           fi
       - name: Escribir en pruebas
